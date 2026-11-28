@@ -2,7 +2,7 @@
 <!-- Debug build only (see sourceSets in build.gradle): recolors the launcher icon so it's told apart
      from the release one. Overrides the colors in res/values/ic_launcher.xml -->
 <resources>
-    <color name="ic_launcher_gradient_start">#1A1A2E</color>
-    <color name="ic_launcher_gradient_end">#4A4E69</color>
-    <color name="ic_launcher_eye">#4C000E</color>
+    <color name="ic_launcher_gradient_start">#2E1A2E</color>
+    <color name="ic_launcher_gradient_center">#5C4A66</color>
+    <color name="ic_launcher_gradient_end">#B9A7C9</color>
 </resources>

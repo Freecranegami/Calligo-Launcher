@@ -115,13 +115,13 @@ android {
         aosp {
             dimension "app"
             isDefault = true
-            applicationId 'app.murinelauncher'
+            applicationId 'app.calligolauncher'
             testApplicationId 'com.android.launcher3.tests'
         }
 
         l3go {
             dimension "app"
-            applicationId 'app.murinelauncher'
+            applicationId 'app.calligolauncher'
             testApplicationId 'com.android.launcher3.tests'
         }
 

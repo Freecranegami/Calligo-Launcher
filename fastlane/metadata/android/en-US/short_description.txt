@@ -1,1 +1,1 @@
-A modern, lightweight Launcher3 fork for an enhanced stock++ Android experience.
+A misty, lightweight Launcher3 fork for an enhanced stock++ Android experience.

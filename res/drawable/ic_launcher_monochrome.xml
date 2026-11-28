@@ -1,45 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="1024"
-    android:viewportHeight="1024">
-  <group android:scaleX="0.57"
-      android:scaleY="0.57"
-      android:translateX="220.16"
-      android:translateY="220.16">
-    <!-- eye highlight, left -->
-    <path
-        android:pathData="m296.5,558.3c11.1,6.4 22.1,13 33.1,19.5 3.3,1.9 7.2,4.4 6.5,8.9 -0.4,13.4 2.5,26.9 9.6,38.3 9.9,17.8 41,31.4 61,33.8L374.7,663.3 361.7,656.8c-8.6,-3.8 -17.1,-7.9 -24.6,-13.7 -8.3,-6.4 -15.4,-14.4 -21.1,-23.1 -11.8,-18.5 -16.9,-40.2 -19.5,-61.7z"
-        android:fillColor="#000000"
-        android:fillAlpha="0.5"/>
-    <!-- eye highlight, right -->
-    <path
-        android:pathData="m727.2,558.1c-11.1,6.4 -22.1,13 -33.1,19.5 -3.3,1.9 -7.2,4.4 -6.5,8.9 0.4,13.4 -2.5,26.9 -9.6,38.3 -9.9,17.8 -41,31.4 -61,33.8l32,4.6 12.9,-6.5c8.6,-3.8 17.1,-7.9 24.6,-13.7 8.3,-6.4 15.4,-14.4 21.1,-23.1 11.8,-18.5 16.9,-40.2 19.5,-61.7z"
-        android:fillColor="#000000"
-        android:fillAlpha="0.5"/>
-    <!-- inner ear, left -->
-    <path
-        android:pathData="m276.9,434.5c-11.6 -40.4 -48.1 -91.1 -71.1 -119.8l-88.2 -80.9l-44,206.1l163.5,76.5z"
-        android:fillColor="#000000"
-        android:fillAlpha="0.32"/>
-    <!-- inner ear, right -->
-    <path
-        android:pathData="m747.6,433.9c11.6 -40.4,48.1 -91.1,71.1 -119.8l79.1 -74.4l90.7,133.9l-178.8,144z"
-        android:fillColor="#000000"
-        android:fillAlpha="0.32"/>
-    <!-- whisker, left -->
-    <path
-        android:pathData="m147.6,649.3 l81.2,-31.9 184,110.2c-15.6,2.9 -54,0.4 -69.7,2.8l-12.8,-10.9z"
-        android:fillColor="#000000"
-        android:fillAlpha="0.43"/>
-    <!-- whisker, right -->
-    <path
-        android:pathData="m875.9,649.3 l-81.2,-31.9 -184,110.2c15.6,2.9 54.8,0.3 70.5,2.7l12,-10.8z"
-        android:fillColor="#000000"
-        android:fillAlpha="0.43"/>
-    <!-- head -->
-    <path
-        android:pathData="@string/ic_launcher_path_head"
-        android:fillColor="#000000"/>
-  </group>
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="34.25" android:translateY="11.82" android:scaleX="0.1005" android:scaleY="0.1005">
+        <path android:fillColor="#000000" android:pathData="M23.77235,616.11179c-35.65329,-37.74549 -56.05218,-70.09173 -56.05218,-196.44334c0,-126.35161 102.42822,-228.77983 228.77983,-228.77983c126.35161,0 228.77983,102.42822 228.77983,228.77983c-14.32831,90.05561 -58.64405,118.06181 -88.63148,131.75555c-93.71338,24.39443 -122.68937,72.90657 -140.14835,97.02428c-126.35161,0 -134.53038,8.10227 -172.72765,-32.33649z"/>
+    </group>
 </vector>
