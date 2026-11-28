@@ -1,0 +1,14 @@
+name: Diag
+on: workflow_dispatch
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for v in 16-r2 17-r2; do
+            echo "=== $v"
+            curl -sS -L -o stub-$v.jar -w "http %{http_code} size %{size_download}\n" "https://jitpack.io/com/github/alesimula/android-framework-stubs/$v/android-framework-stubs-$v.jar"
+            unzip -l stub-$v.jar | tail -1
+            unzip -l stub-$v.jar | grep -E "android/provider/DeviceConfig|android/os/Flags\.class|com/android/window/flags/Flags\.class|android/provider/DeviceConfig\\\$OnPropertiesChangedListener" | head
+          done
+          for j in com_android_window_flags com_android_wm_shell_flags; do :; done
