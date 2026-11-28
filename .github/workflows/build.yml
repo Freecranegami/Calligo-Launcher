@@ -35,13 +35,13 @@ jobs:
           gradle-version: 9.7.1
 
       - name: Build debug APK
-        run: gradle assembleAospWithQuickstepDebug --stacktrace --no-daemon
+        run: gradle assembleAospWithoutQuickstepDebug --stacktrace --no-daemon
 
       - name: Collect APK
         id: apk
         run: |
           mkdir -p dist
-          APK=$(find build/outputs/apk -name '*.apk' -path '*ospWithQuickstep*' | head -n1)
+          APK=$(find build/outputs/apk -name '*.apk' | grep -i withoutquickstep | head -n1)
           test -n "$APK" || { echo "No APK produced"; exit 1; }
           SHORT=$(git rev-parse --short HEAD)
           cp "$APK" "dist/Calligo-debug-${SHORT}.apk"
