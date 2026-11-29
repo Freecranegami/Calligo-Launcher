@@ -396,6 +396,15 @@ public class BaseIconFactory implements AutoCloseable {
             return icon;
         }
 
+        // Mist tile: every icon becomes the same tile with its glyph redrawn on top
+        if (IconPreferencesKt.isMistTileEnabled(mContext)) {
+            CustomAdaptiveIconDrawable tile = MistTileIcon.wrap(icon);
+            if (tile != null) {
+                outScale[0] = ICON_VISIBLE_AREA_FACTOR;
+                return tile;
+            }
+        }
+
         if (icon instanceof AdaptiveIconDrawable) {
             outScale[0] = ICON_VISIBLE_AREA_FACTOR;
             return icon;

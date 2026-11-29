@@ -23,6 +23,7 @@ fun shouldWrapAdaptive(context: Context) = context.prefs.getBoolean("prefs_wrapA
 fun Context.shouldTransparentBGIcons(): Boolean = prefs.getBoolean("prefs_transparentIconBackground", false)
 fun Context.shouldShadowBGIcons(): Boolean = prefs.getBoolean("pref_shadowBGIcons", true)
 
+fun Context.isMistTileEnabled(): Boolean = prefs.getBoolean("pref_mist_tile_icons", false)
 fun Context.isThemedIconsEnabled(): Boolean = prefs.getBoolean("themed_icons", false)
 fun Context.shouldTintIconPackBackgrounds(): Boolean = prefs.getBoolean("tint_icon_pack_backgrounds", false)
 

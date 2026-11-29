@@ -39,6 +39,7 @@ import app.murinelauncher.theme.ThemeOverride;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import app.lawnchair.icons.IconPreferencesKt;
 import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.R;
 import com.android.launcher3.config.FeatureFlags;
@@ -194,7 +195,8 @@ public class LauncherIconProvider extends IconProvider {
                 ? ",day=" + getDay() : "";
         String adaptive = LauncherPrefs.get(mContext).get(LauncherPrefs.ADAPTIVE_ICONS).name();
         return base + "," + pack + "," + systemOnly + "," + ignoreShape
-                + "," + readaptToFrame + "," + themedOnly + "," + adaptive + theme + day;
+                + "," + readaptToFrame + "," + themedOnly + "," + adaptive
+                + ",mist=" + IconPreferencesKt.isMistTileEnabled(mContext) + theme + day;
     }
 
     @Override

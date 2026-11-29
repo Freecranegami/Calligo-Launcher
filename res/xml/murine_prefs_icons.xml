@@ -55,6 +55,12 @@
             android:summary="@string/pref_themed_icons_summary"
             android:persistent="true"
             android:defaultValue="false" />
+        <SwitchPreferenceCompat
+            android:key="pref_mist_tile_icons"
+            android:title="@string/pref_mist_tile_title"
+            android:summary="@string/pref_mist_tile_summary"
+            android:persistent="true"
+            android:defaultValue="false" />
         <app.murinelauncher.widget.radio.RadioGroupPreference
             android:key="pref_label_visibility_mode"
             android:title="@string/pref_label_visibility_title"

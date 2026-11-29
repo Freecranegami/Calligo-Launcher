@@ -26,6 +26,7 @@ public final class SettingsIconsFragment: AbstractSettingsFragment() {
         const val NOTIFICATION_BADGE_COUNT_KEY: String = "pref_notification_badge_count"
         const val LABEL_VISIBILITY_KEY: String = "pref_label_visibility_mode"
         const val ADAPTIVE_ICONS_KEY: String = "pref_adaptive_icons"
+        const val MIST_TILE_KEY: String = "pref_mist_tile_icons"
     }
 
     override fun getPreferenceScreenResId() = R.xml.murine_prefs_icons
@@ -71,6 +72,19 @@ public final class SettingsIconsFragment: AbstractSettingsFragment() {
                             app.murinelauncher.icons.IconReloader.reloadAll(it)
                         }
                     }
+                }
+                return true
+            }
+            MIST_TILE_KEY -> {
+                preference.setOnPreferenceChangeListener { _, _ ->
+                    // The new value is persisted right after this returns, so reload on the next loop
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        context?.let {
+                            app.murinelauncher.icons.IconPackProgress.start(it)
+                            app.murinelauncher.icons.IconReloader.reloadAll(it)
+                        }
+                    }
+                    true
                 }
                 return true
             }
