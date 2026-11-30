@@ -73,6 +73,24 @@ public final class MistTileIcon {
     /** Colours with less saturation than this carry no usable hue (white, grey, black backgrounds). */
     private static final float MIN_HUE_SATURATION = 0.18f;
 
+    /** Side of the grid the complexity analysis runs on. */
+    private static final int GRID = 72;
+
+    /** Colour clusters closer than this (RGB distance) are the same layer. */
+    private static final float CLUSTER_MERGE_DISTANCE = 40f;
+
+    /** An enclosed region must differ at least this much in luminance (0..1) from its surroundings. */
+    private static final float ISLAND_CONTRAST = 0.22f;
+
+    /** Enclosed regions must cover at least this share of the glyph to count as real detail. */
+    private static final float MIN_ISLAND_SHARE = 0.006f;
+
+    /** The glyph must fill at least this share of the visible area, or it is a small simple mark. */
+    private static final float MIN_COMPLEX_COVERAGE = 0.25f;
+
+    /** Opacity multiplier of the darkest layer of a complex icon (1 for the lightest). */
+    private static final float DARKEST_LAYER_ALPHA = 0.10f;
+
     // Glyph: white, semi-transparent at the top, fading as it goes down
     private static final int GLYPH_TOP = 0xF2FFFFFF;
     private static final int GLYPH_BOTTOM = 0x4DFFFFFF;
@@ -259,7 +277,10 @@ public final class MistTileIcon {
             if (foreground != null) {
                 drawInto(foreground, canvas, full);
                 if (coverage(bitmap, full) <= MAX_SILHOUETTE_COVERAGE) {
-                    return bitmap;
+                    // Adaptive layers show their centre 72 of 108 units
+                    int vis = Math.round(MASK_SIZE * 18f / VIEWPORT);
+                    return redrawIfComplex(bitmap,
+                            new Rect(vis, vis, MASK_SIZE - vis, MASK_SIZE - vis));
                 }
             }
             return luminanceMask(aid);
@@ -270,13 +291,268 @@ public final class MistTileIcon {
         Rect inner = new Rect(inset, inset, MASK_SIZE - inset, MASK_SIZE - inset);
         drawInto(icon, canvas, inner);
         if (coverage(bitmap, inner) <= MAX_SILHOUETTE_COVERAGE) {
-            return bitmap;
+            return redrawIfComplex(bitmap, inner);
         }
         // Opaque square: derive the glyph from luminance instead
         float insetFraction = (1 - LEGACY_GLYPH_FRACTION) / 2;
         AdaptiveIconDrawable wrapped = new AdaptiveIconDrawable(
                 new ColorDrawable(Color.BLACK), new InsetDrawable(icon, insetFraction));
         return luminanceMask(wrapped);
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Complex icons
+    // ---------------------------------------------------------------------------------------
+
+    /**
+     * Decides whether the glyph in {@code mask} (the app's foreground, still in full colour) is
+     * complex, and if so returns a tonal version of it instead of a flat silhouette.
+     *
+     * An icon is complex when its silhouette would lose information: it is a large shape that
+     * contains separate, enclosed, clearly contrasting parts (a clock: a face with two hands in
+     * it). A flat silhouette of that is just a disc. Icons made of one colour (an outline camera,
+     * a play triangle) or of regions that all run out to the edge of the shape (the Play Store
+     * triangle) are simple and returned untouched.
+     *
+     * The redraw keeps the layers apart by their luminance: the lightest layer stays solid white,
+     * darker layers get progressively fainter, so a dark pair of hands inside a light face is
+     * cut back into the tile colour instead of vanishing into the face.
+     */
+    @NonNull
+    private static Bitmap redrawIfComplex(@NonNull Bitmap mask, @NonNull Rect visible) {
+        Bitmap grid = Bitmap.createScaledBitmap(mask, GRID, GRID, true);
+        int[] px = new int[GRID * GRID];
+        grid.getPixels(px, 0, GRID, 0, 0, GRID, GRID);
+        boolean[] opaque = new boolean[px.length];
+        int opaqueCount = 0;
+        for (int i = 0; i < px.length; i++) {
+            opaque[i] = Color.alpha(px[i]) >= 0x80;
+            if (opaque[i]) {
+                opaqueCount++;
+            }
+        }
+        float visibleArea = visible.width() * visible.height() * (GRID * GRID)
+                / (float) (MASK_SIZE * MASK_SIZE);
+        if (opaqueCount < 30 || opaqueCount / visibleArea < MIN_COMPLEX_COVERAGE) {
+            return mask;
+        }
+
+        int[] centres = clusterColours(px, opaque);
+        int[] labels = new int[px.length];
+        int[] sizes = new int[centres.length];
+        for (int i = 0; i < px.length; i++) {
+            labels[i] = -1;
+            if (opaque[i]) {
+                labels[i] = nearest(centres, px[i]);
+                sizes[labels[i]]++;
+            }
+        }
+        if (!hasEnclosedDetail(labels, centres, opaqueCount)) {
+            return mask;
+        }
+
+        // Luminance range of the layers that actually take up space
+        float lo = 1f, hi = 0f;
+        for (int c = 0; c < centres.length; c++) {
+            if (sizes[c] >= opaqueCount * 0.01f) {
+                float y = luma(centres[c]);
+                lo = Math.min(lo, y);
+                hi = Math.max(hi, y);
+            }
+        }
+        if (hi - lo < ISLAND_CONTRAST) {
+            return mask;
+        }
+        return toneMask(mask, lo, hi);
+    }
+
+    /** True if some region of one layer sits fully inside another, with real luminance contrast. */
+    private static boolean hasEnclosedDetail(int[] labels, int[] centres, int opaqueCount) {
+        boolean[] seen = new boolean[labels.length];
+        int[] queue = new int[labels.length];
+        int islandPixels = 0;
+        for (int start = 0; start < labels.length; start++) {
+            if (labels[start] < 0 || seen[start]) {
+                continue;
+            }
+            int label = labels[start];
+            int head = 0, tail = 0;
+            queue[tail++] = start;
+            seen[start] = true;
+            boolean touchesEdge = false;
+            int[] around = new int[centres.length];
+            while (head < tail) {
+                int cur = queue[head++];
+                int x = cur % GRID, y = cur / GRID;
+                if (nearTransparent(labels, x, y)) {
+                    touchesEdge = true;
+                }
+                int[] nx = {x - 1, x + 1, x, x};
+                int[] ny = {y, y, y - 1, y + 1};
+                for (int d = 0; d < 4; d++) {
+                    if (nx[d] < 0 || ny[d] < 0 || nx[d] >= GRID || ny[d] >= GRID) {
+                        continue;
+                    }
+                    int n = ny[d] * GRID + nx[d];
+                    if (labels[n] == label && !seen[n]) {
+                        seen[n] = true;
+                        queue[tail++] = n;
+                    } else if (labels[n] >= 0 && labels[n] != label) {
+                        around[labels[n]]++;
+                    }
+                }
+            }
+            if (touchesEdge || tail < 12) {
+                continue;
+            }
+            int surrounding = 0;
+            for (int c = 1; c < around.length; c++) {
+                if (around[c] > around[surrounding]) {
+                    surrounding = c;
+                }
+            }
+            if (Math.abs(luma(centres[label]) - luma(centres[surrounding])) >= ISLAND_CONTRAST) {
+                islandPixels += tail;
+            }
+        }
+        return islandPixels >= opaqueCount * MIN_ISLAND_SHARE;
+    }
+
+    /** True if a transparent pixel (or the grid edge) lies within 2 cells of (x, y). */
+    private static boolean nearTransparent(int[] labels, int x, int y) {
+        for (int r = 1; r <= 2; r++) {
+            int[] nx = {x - r, x + r, x, x};
+            int[] ny = {y, y, y - r, y + r};
+            for (int d = 0; d < 4; d++) {
+                if (nx[d] < 0 || ny[d] < 0 || nx[d] >= GRID || ny[d] >= GRID
+                        || labels[ny[d] * GRID + nx[d]] < 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Rewrites the mask so each pixel's opacity follows its luminance between the darkest and the
+     * lightest layer: lightest = unchanged, darkest = {@link #DARKEST_LAYER_ALPHA} of it.
+     */
+    @NonNull
+    private static Bitmap toneMask(@NonNull Bitmap mask, float lo, float hi) {
+        int w = mask.getWidth(), h = mask.getHeight();
+        int[] px = new int[w * h];
+        mask.getPixels(px, 0, w, 0, 0, w, h);
+        for (int i = 0; i < px.length; i++) {
+            int a = Color.alpha(px[i]);
+            if (a == 0) {
+                continue;
+            }
+            float t = Math.max(0f, Math.min(1f, (luma(px[i]) - lo) / (hi - lo)));
+            float k = DARKEST_LAYER_ALPHA + (1f - DARKEST_LAYER_ALPHA) * t;
+            px[i] = Color.argb(Math.round(a * k), 255, 255, 255);
+        }
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        out.setPixels(px, 0, w, 0, 0, w, h);
+        return out;
+    }
+
+    /** Up to four dominant colours of the opaque pixels (k-means, deterministic start). */
+    @NonNull
+    private static int[] clusterColours(int[] px, boolean[] opaque) {
+        final int k = 4;
+        int[] centres = new int[k];
+        long r = 0, g = 0, b = 0;
+        int n = 0;
+        for (int i = 0; i < px.length; i++) {
+            if (opaque[i]) {
+                r += Color.red(px[i]);
+                g += Color.green(px[i]);
+                b += Color.blue(px[i]);
+                n++;
+            }
+        }
+        centres[0] = Color.rgb((int) (r / n), (int) (g / n), (int) (b / n));
+        // Farthest-point start: each new centre is the pixel furthest from the ones chosen so far
+        for (int c = 1; c < k; c++) {
+            float best = -1;
+            int pick = centres[0];
+            for (int i = 0; i < px.length; i += 2) {
+                if (!opaque[i]) {
+                    continue;
+                }
+                float d = Float.MAX_VALUE;
+                for (int j = 0; j < c; j++) {
+                    d = Math.min(d, distance(px[i], centres[j]));
+                }
+                if (d > best) {
+                    best = d;
+                    pick = px[i];
+                }
+            }
+            centres[c] = pick;
+        }
+        for (int iter = 0; iter < 6; iter++) {
+            long[] sr = new long[k], sg = new long[k], sb = new long[k];
+            int[] cnt = new int[k];
+            for (int i = 0; i < px.length; i++) {
+                if (!opaque[i]) {
+                    continue;
+                }
+                int c = nearest(centres, px[i]);
+                sr[c] += Color.red(px[i]);
+                sg[c] += Color.green(px[i]);
+                sb[c] += Color.blue(px[i]);
+                cnt[c]++;
+            }
+            for (int c = 0; c < k; c++) {
+                if (cnt[c] > 0) {
+                    centres[c] = Color.rgb((int) (sr[c] / cnt[c]), (int) (sg[c] / cnt[c]),
+                            (int) (sb[c] / cnt[c]));
+                }
+            }
+        }
+        // Merge centres that are visually the same layer
+        int kept = 0;
+        int[] merged = new int[k];
+        for (int c = 0; c < k; c++) {
+            boolean dup = false;
+            for (int j = 0; j < kept; j++) {
+                if (distance(centres[c], merged[j]) < CLUSTER_MERGE_DISTANCE) {
+                    dup = true;
+                    break;
+                }
+            }
+            if (!dup) {
+                merged[kept++] = centres[c];
+            }
+        }
+        return java.util.Arrays.copyOf(merged, kept);
+    }
+
+    private static int nearest(int[] centres, int color) {
+        int best = 0;
+        float bestDistance = Float.MAX_VALUE;
+        for (int c = 0; c < centres.length; c++) {
+            float d = distance(color, centres[c]);
+            if (d < bestDistance) {
+                bestDistance = d;
+                best = c;
+            }
+        }
+        return best;
+    }
+
+    private static float distance(int a, int b) {
+        float dr = Color.red(a) - Color.red(b);
+        float dg = Color.green(a) - Color.green(b);
+        float db = Color.blue(a) - Color.blue(b);
+        return (float) Math.sqrt(dr * dr + dg * dg + db * db);
+    }
+
+    /** Perceived luminance, 0..1. */
+    private static float luma(int color) {
+        return (0.299f * Color.red(color) + 0.587f * Color.green(color)
+                + 0.114f * Color.blue(color)) / 255f;
     }
 
     @Nullable
