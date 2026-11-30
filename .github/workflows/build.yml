@@ -85,6 +85,16 @@ jobs:
         with:
           gradle-version: 9.7.1
 
+      # build.gradle expects the old prebuilt SystemUI/WM-Shell jars in prebuilts/libs; they are stashed in
+      # alesimula/old-resources-m-launcher. The framework-*.jar files are excluded by the build, skip them.
+      - name: Fetch prebuilt jars
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/alesimula/old-resources-m-launcher /tmp/old-resources
+          git -C /tmp/old-resources sparse-checkout set prebuilts/libs
+          mkdir -p prebuilts/libs
+          find /tmp/old-resources/prebuilts/libs -maxdepth 1 -name '*.jar' ! -name 'framework-*' -exec cp {} prebuilts/libs/ \;
+          ls prebuilts/libs | wc -l
+
       - name: Build Quickstep debug APK
         run: gradle assembleAospWithQuickstepDebug --stacktrace --no-daemon
 
