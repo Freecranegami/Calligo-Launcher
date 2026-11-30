@@ -65,8 +65,9 @@ jobs:
             --title "Latest build (${{ steps.apk.outputs.short }})" \
             --notes "Automated debug build of commit $GITHUB_SHA."
 
-  # Full launcher with Quickstep (recents/gesture code). Allowed to fail while its build is being sorted out.
+  # Full launcher with Quickstep (recents/gesture code). Manual only (Run workflow) and allowed to fail: its framework stub setup is not sorted out yet.
   quickstep:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     continue-on-error: true

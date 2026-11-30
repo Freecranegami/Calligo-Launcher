@@ -281,10 +281,10 @@ allprojects {
                 ]
 
                 def m = proj.name =~ /^compatLibV?(.*)$/
-                // Default for the main project: 16 stubs first, 17 behind them. The 17-r2 jar from Jitpack lacks some system API
-                // classes (DeviceConfig, android.app.Flags) and has dropped constants this source still uses (DesktopModeFlags),
-                // so classes present in both come from 16 and 17 only adds what 16 doesn't have.
-                def stubs = pinnedStubs.get(proj.name, project.files(frameworkStubs16, frameworkStubs17))
+                // Default for the main project: 17 stubs first, 16 behind them. The 17-r2 jar from Jitpack lacks some system API
+                // classes (DeviceConfig, android.app.Flags) that 16-r2 has. (The Quickstep flavor additionally needs 16's
+                // DesktopModeFlags & co, which 17 shadows with a version that dropped constants: still unresolved.)
+                def stubs = pinnedStubs.get(proj.name, project.files(frameworkStubs17, frameworkStubs16))
                 if (m.matches()) stubs = compatLibStubsMap.get(m[0][1], frameworkStubs16)
                 addFrameworkStubsInternal(proj, "compileFrameworkStubs", stubs)
 
