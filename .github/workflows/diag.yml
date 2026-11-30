@@ -1,0 +1,17 @@
+name: Diag
+on: workflow_dispatch
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for v in 16-r2 17-r2; do
+            echo "=== $v"
+            curl -sS -L -o stub-$v.jar -w "http %{http_code} size %{size_download}\n" "https://jitpack.io/com/github/alesimula/android-framework-stubs/android-framework-stubs/$v/android-framework-stubs-$v.jar" || true
+            curl -sS -L -o stub2-$v.jar -w "alt http %{http_code} size %{size_download}\n" "https://jitpack.io/com/github/alesimula/android-framework-stubs/$v/android-framework-stubs-$v.jar" || true
+            for j in stub-$v.jar stub2-$v.jar; do
+              echo "-- $j: $(unzip -l $j 2>/dev/null | tail -1)"
+              unzip -l $j 2>/dev/null | grep -E "android/provider/DeviceConfig(\\\$OnPropertiesChangedListener)?\.class|android/app/Flags\.class|android/multiuser/Flags\.class|android/os/Flags\.class" | head
+            done
+          done
+          echo "== SDK platforms on runner"; ls $ANDROID_HOME/platforms
