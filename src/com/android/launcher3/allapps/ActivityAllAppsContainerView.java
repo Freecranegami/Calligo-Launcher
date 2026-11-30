@@ -1572,6 +1572,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             }
         }
 
+        if (!hasBottomSheet) {
+            drawStatusBarProtection(canvas);
+        }
+
         if (DEBUG_HEADER_PROTECTION) {
             mHeaderPaint.setColor(Color.MAGENTA);
             mHeaderPaint.setAlpha(255);
@@ -1647,6 +1651,26 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     tabBottomWithScale,
                     mHeaderPaint);
         }
+    }
+
+    /**
+     * Paints the status bar area with the drawer's own background colour so apps scrolling under
+     * it are hidden, instead of showing through a transparent status bar. It fades in as the
+     * drawer's top edge reaches the status bar, so it never shows before the drawer does.
+     */
+    private void drawStatusBarProtection(Canvas canvas) {
+        final int top = mInsets.top;
+        if (top <= 0) {
+            return;
+        }
+        float reach = Utilities.boundToRange(1f - getTranslationY() / top, 0f, 1f);
+        int alpha = (int) (reach * getAlpha() * 255);
+        if (alpha <= 0) {
+            return;
+        }
+        mHeaderPaint.setColor(ColorUtils.setAlphaComponent(mScrimColor, 255));
+        mHeaderPaint.setAlpha(alpha);
+        canvas.drawRect(0, 0, canvas.getWidth(), top, mHeaderPaint);
     }
 
     /**
