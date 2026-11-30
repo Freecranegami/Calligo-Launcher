@@ -331,7 +331,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         mActionsView.updateVerticalMargin(DisplayController.getNavigationMode(this));
 
         mAppTransitionManager = buildAppTransitionManager();
-        mAppTransitionManager.registerRemoteAnimations();
+        // Remote animations need a signature permission only the system recents provider has
+        if (checkSelfPermission("android.permission.CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS")
+                == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            mAppTransitionManager.registerRemoteAnimations();
+        }
         mAppTransitionManager.registerRemoteTransitions();
 
         mTISBindHelper = new TISBindHelper(this, this::onTISConnected);
@@ -891,7 +895,12 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     @Override
     protected void handleGestureContract(Intent intent) {
-        if (FeatureFlags.SEPARATE_RECENTS_ACTIVITY.get()) {
+        // When we are the system's recents provider our own swipe handlers drive the home
+        // animation. When we are just the default home app (SystemUI is not bound to us), the
+        // system's recents provider sends us a GestureNavContract with the closing app's icon
+        // target; answer it so the app can animate into its icon instead of just fading away.
+        if (FeatureFlags.SEPARATE_RECENTS_ACTIVITY.get()
+                || !SystemUiProxy.INSTANCE.get(this).isActive()) {
             super.handleGestureContract(intent);
         }
     }
