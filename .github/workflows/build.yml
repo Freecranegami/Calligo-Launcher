@@ -64,3 +64,42 @@ jobs:
             --prerelease --target "$GITHUB_SHA" \
             --title "Latest build (${{ steps.apk.outputs.short }})" \
             --notes "Automated debug build of commit $GITHUB_SHA."
+
+  # Full launcher with Quickstep (recents/gesture code). Allowed to fail while its build is being sorted out.
+  quickstep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.7.1
+
+      - name: Build Quickstep debug APK
+        run: gradle assembleAospWithQuickstepDebug --stacktrace --no-daemon
+
+      - name: Collect APK
+        id: apk
+        run: |
+          mkdir -p dist
+          APK=$(find build/outputs/apk -name '*.apk' | grep -i withquickstep | grep -vi withoutquickstep | head -n1)
+          test -n "$APK" || { echo "No APK produced"; exit 1; }
+          SHORT=$(git rev-parse --short HEAD)
+          cp "$APK" "dist/Calligo-quickstep-debug-${SHORT}.apk"
+          echo "path=dist/Calligo-quickstep-debug-${SHORT}.apk" >> "$GITHUB_OUTPUT"
+          echo "short=${SHORT}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Calligo-quickstep-debug-${{ steps.apk.outputs.short }}
+          path: ${{ steps.apk.outputs.path }}

@@ -281,7 +281,9 @@ allprojects {
                 ]
 
                 def m = proj.name =~ /^compatLibV?(.*)$/
-                def stubs = pinnedStubs.get(proj.name, frameworkStubs17)  // Default framework stub used for main project
+                // Default for the main project: 17 stubs first, 16 behind them (the 17-r2 jar from Jitpack only has the
+                // hidden_from_bootclasspath copies of some system API classes, e.g. DeviceConfig and android.app.Flags)
+                def stubs = pinnedStubs.get(proj.name, project.files(frameworkStubs17, frameworkStubs16))
                 if (m.matches()) stubs = compatLibStubsMap.get(m[0][1], frameworkStubs16)
                 addFrameworkStubsInternal(proj, "compileFrameworkStubs", stubs)
 
