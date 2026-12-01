@@ -71,10 +71,19 @@ class MistSwitch @JvmOverloads constructor(
             setStroke((2 * d).toInt(), outline)
             setSize((TRACK_W * d).toInt(), (TRACK_H * d).toInt())
         }
-        trackDrawable = StateListDrawable().apply {
+        val track = StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_checked), on)
             addState(intArrayOf(), off)
         }
+        // Keep the ball off the edges: the track reports a padding the thumb travels inside, so the
+        // ball sits as far from the end as it is from the top and bottom
+        trackDrawable = object : android.graphics.drawable.DrawableWrapper(track) {
+            override fun getPadding(padding: android.graphics.Rect): Boolean {
+                padding.set((TRACK_INSET * d).toInt(), 0, (TRACK_INSET * d).toInt(), 0)
+                return true
+            }
+        }
+        switchMinWidth = (TRACK_W * d).toInt()
         thumbDrawable = BallDrawable(d)
         trackTintList = null
         thumbTintList = null
@@ -129,8 +138,9 @@ class MistSwitch @JvmOverloads constructor(
         const val TRACK_W = 52f
         const val TRACK_H = 32f
         const val THUMB = 26f
-        const val OFF_BALL = 16f
-        const val ON_BALL = 22f
-        const val PRESSED_BALL = 24f
+        const val TRACK_INSET = 5f
+        const val OFF_BALL = 14f
+        const val ON_BALL = 20f
+        const val PRESSED_BALL = 22f
     }
 }

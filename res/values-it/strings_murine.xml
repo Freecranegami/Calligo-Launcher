@@ -196,6 +196,12 @@
     <string name="pref_clear_custom_icons_confirm_message">Verranno ripristinate le impostazioni globali per tutte le icone personalizzate.</string>
     <string name="pref_clear_custom_icons_toast">Icone personalizzate cancellate</string>
 
+    <!-- Accent colour -->
+    <string name="pref_accent_override_title">Sostituzione del colore d\'accento</string>
+    <string name="pref_accent_override_summary">Scegli un colore al posto di quello dello sfondo</string>
+    <string name="accent_override_none_desc">Usa il colore dello sfondo</string>
+    <string name="accent_override_color_desc">Colore d\'accento</string>
+
     <!-- Misc -->
     <string name="pref_default_launcher_title">Launcher predefinito</string>
     <string name="pref_restart_title">Riavvia</string>

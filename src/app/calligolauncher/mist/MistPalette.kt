@@ -36,9 +36,10 @@ object MistPalette {
     const val FADE_TOP = 0xF2FFFFFF.toInt()
     const val FADE_BOTTOM = 0x4DFFFFFF
 
-    /** The Material You accent picked from the wallpaper (or the Calligo slate where there is none). */
+    /** The accent: the user's override if one is set, else the Material You one from the wallpaper. */
     @JvmStatic
-    fun accent(context: Context): Int = context.getColor(R.color.materialColorPrimary)
+    fun accent(context: Context): Int =
+        MistAccent.get(context) ?: context.getColor(R.color.materialColorPrimary)
 
     /** {top, bottom} of the vibrant gradient for [accent]: lighter and warmer on top, deeper below. */
     @JvmStatic

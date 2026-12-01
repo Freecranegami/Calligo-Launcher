@@ -19,6 +19,10 @@
     xmlns:launcher="http://schemas.android.com/apk/res-auto"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <app.murinelauncher.widget.AccentOverridePreference
+        android:key="pref_accent_override"
+        android:title="@string/pref_accent_override_title"
+        android:summary="@string/pref_accent_override_summary" />
     <Preference
         android:icon="@drawable/ic_settings_general"
         android:title="@string/pref_category_general_title"

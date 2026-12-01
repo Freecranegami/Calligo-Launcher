@@ -88,8 +88,8 @@ public final class MistTileIcon {
     /** The glyph must fill at least this share of the visible area, or it is a small simple mark. */
     private static final float MIN_COMPLEX_COVERAGE = 0.25f;
 
-    /** Opacity multiplier of the darkest layer of a complex icon (1 for the lightest). */
-    private static final float DARKEST_LAYER_ALPHA = 0.10f;
+    /** How solid the rim of a removed background plate stays (the rest of the plate is cleared). */
+    private static final float PLATE_RIM_ALPHA = 0.55f;
 
     // Glyph: white, semi-transparent at the top, fading as it goes down
     private static final int GLYPH_TOP = 0xF2FFFFFF;
@@ -314,9 +314,10 @@ public final class MistTileIcon {
      * a play triangle) or of regions that all run out to the edge of the shape (the Play Store
      * triangle) are simple and returned untouched.
      *
-     * The redraw keeps the layers apart by their luminance: the lightest layer stays solid white,
-     * darker layers get progressively fainter, so a dark pair of hands inside a light face is
-     * cut back into the tile colour instead of vanishing into the face.
+     * The redraw clears the background plate (the layer the contrasting parts sit in), keeping
+     * only a thin rim of it, and turns everything that was drawn on the plate into the white
+     * glyph. A clock becomes a ring with two solid hands instead of a white disc with the hands
+     * punched out of it.
      */
     @NonNull
     private static Bitmap redrawIfComplex(@NonNull Bitmap mask, @NonNull Rect visible) {
@@ -339,35 +340,30 @@ public final class MistTileIcon {
 
         int[] centres = clusterColours(px, opaque);
         int[] labels = new int[px.length];
-        int[] sizes = new int[centres.length];
         for (int i = 0; i < px.length; i++) {
             labels[i] = -1;
             if (opaque[i]) {
                 labels[i] = nearest(centres, px[i]);
-                sizes[labels[i]]++;
             }
         }
-        if (!hasEnclosedDetail(labels, centres, opaqueCount)) {
+        int plate = findPlate(labels, centres, opaqueCount);
+        if (plate < 0) {
             return mask;
         }
-
-        // Luminance range of the layers that actually take up space
-        float lo = 1f, hi = 0f;
-        for (int c = 0; c < centres.length; c++) {
-            if (sizes[c] >= opaqueCount * 0.01f) {
-                float y = luma(centres[c]);
-                lo = Math.min(lo, y);
-                hi = Math.max(hi, y);
-            }
+        // The plate's rim, so the shape of the background is still there as a thin ring
+        boolean[] rim = new boolean[px.length];
+        for (int i = 0; i < px.length; i++) {
+            rim[i] = labels[i] == plate && nearTransparent(labels, i % GRID, i / GRID);
         }
-        if (hi - lo < ISLAND_CONTRAST) {
-            return mask;
-        }
-        return toneMask(mask, lo, hi);
+        return redrawWithoutPlate(mask, centres, plate, rim);
     }
 
-    /** True if some region of one layer sits fully inside another, with real luminance contrast. */
-    private static boolean hasEnclosedDetail(int[] labels, int[] centres, int opaqueCount) {
+    /**
+     * If some region of one layer sits fully inside another, with real luminance contrast, returns
+     * the layer around them: the background plate of the icon. Otherwise -1.
+     */
+    private static int findPlate(int[] labels, int[] centres, int opaqueCount) {
+        int[] votes = new int[centres.length];
         boolean[] seen = new boolean[labels.length];
         int[] queue = new int[labels.length];
         int islandPixels = 0;
@@ -413,9 +409,19 @@ public final class MistTileIcon {
             }
             if (Math.abs(luma(centres[label]) - luma(centres[surrounding])) >= ISLAND_CONTRAST) {
                 islandPixels += tail;
+                votes[surrounding] += tail;
             }
         }
-        return islandPixels >= opaqueCount * MIN_ISLAND_SHARE;
+        if (islandPixels < opaqueCount * MIN_ISLAND_SHARE) {
+            return -1;
+        }
+        int plate = 0;
+        for (int c = 1; c < votes.length; c++) {
+            if (votes[c] > votes[plate]) {
+                plate = c;
+            }
+        }
+        return plate;
     }
 
     /** True if a transparent pixel (or the grid edge) lies within 2 cells of (x, y). */
@@ -434,22 +440,30 @@ public final class MistTileIcon {
     }
 
     /**
-     * Rewrites the mask so each pixel's opacity follows its luminance between the darkest and the
-     * lightest layer: lightest = unchanged, darkest = {@link #DARKEST_LAYER_ALPHA} of it.
+     * Rewrites the mask of a complex icon so the background plate does not turn into a solid
+     * blob in the glyph: the plate disappears (the tile shows through) except for a thin rim, and
+     * everything that sat on it, the actual drawing, becomes the white glyph.
      */
     @NonNull
-    private static Bitmap toneMask(@NonNull Bitmap mask, float lo, float hi) {
+    private static Bitmap redrawWithoutPlate(@NonNull Bitmap mask, @NonNull int[] centres,
+            int plate, @NonNull boolean[] rim) {
         int w = mask.getWidth(), h = mask.getHeight();
         int[] px = new int[w * h];
         mask.getPixels(px, 0, w, 0, 0, w, h);
-        for (int i = 0; i < px.length; i++) {
-            int a = Color.alpha(px[i]);
-            if (a == 0) {
-                continue;
+        for (int y = 0; y < h; y++) {
+            int gy = Math.min(GRID - 1, y * GRID / h);
+            for (int x = 0; x < w; x++) {
+                int i = y * w + x;
+                int a = Color.alpha(px[i]);
+                if (a == 0) {
+                    continue;
+                }
+                float k = 1f;
+                if (nearest(centres, px[i]) == plate) {
+                    k = rim[gy * GRID + Math.min(GRID - 1, x * GRID / w)] ? PLATE_RIM_ALPHA : 0f;
+                }
+                px[i] = Color.argb(Math.round(a * k), 255, 255, 255);
             }
-            float t = Math.max(0f, Math.min(1f, (luma(px[i]) - lo) / (hi - lo)));
-            float k = DARKEST_LAYER_ALPHA + (1f - DARKEST_LAYER_ALPHA) * t;
-            px[i] = Color.argb(Math.round(a * k), 255, 255, 255);
         }
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         out.setPixels(px, 0, w, 0, 0, w, h);

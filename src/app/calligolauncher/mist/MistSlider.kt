@@ -71,6 +71,12 @@ class MistSlider @JvmOverloads constructor(
             canvas.drawCircle(bounds.exactCenterX(), bounds.exactCenterY(), r * 0.72f, fade)
         }
 
+        // Material copies the custom thumb with newDrawable(), so it needs a constant state
+        override fun getConstantState(): ConstantState = object : ConstantState() {
+            override fun newDrawable(): Drawable = Ball(colors)
+            override fun getChangingConfigurations() = 0
+        }
+
         override fun setAlpha(alpha: Int) { base.alpha = alpha; fade.alpha = alpha }
         override fun setColorFilter(colorFilter: ColorFilter?) {}
         @Deprecated("Deprecated in Java")
