@@ -1,0 +1,98 @@
+/*
+ * Copyright (C) 2026 Calligo Launcher
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package app.calligolauncher.mist
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.PixelFormat
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.drawable.Drawable
+
+/**
+ * A settings icon in the Mist style: a rounded tile filled with the vibrant gradient of the
+ * Material You accent, with the original icon redrawn on it as a fading white glyph (the same
+ * treatment as the Mist tile app icons).
+ */
+class MistIconTile(context: Context, private val glyph: Drawable) : Drawable() {
+
+    private val density = context.resources.displayMetrics.density
+    private val colors = MistPalette.gradient(MistPalette.accent(context))
+
+    private val tilePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        .apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+    private val fadePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val tile = RectF()
+    private val glyphBox = RectF()
+
+    private var glyphMask: Bitmap? = null
+
+    override fun getIntrinsicWidth() = (SIZE * density).toInt()
+    override fun getIntrinsicHeight() = (SIZE * density).toInt()
+
+    override fun onBoundsChange(bounds: android.graphics.Rect) {
+        tile.set(bounds)
+        tilePaint.shader = LinearGradient(0f, tile.top, 0f, tile.bottom,
+            colors[0], colors[1], Shader.TileMode.CLAMP)
+        val inset = tile.width() * GLYPH_INSET
+        glyphBox.set(tile.left + inset, tile.top + inset, tile.right - inset, tile.bottom - inset)
+        fadePaint.shader = MistPalette.fadeShader(glyphBox.top, glyphBox.bottom)
+        glyphMask = null
+    }
+
+    private fun mask(): Bitmap? {
+        glyphMask?.let { return it }
+        val w = glyphBox.width().toInt()
+        val h = glyphBox.height().toInt()
+        if (w <= 0 || h <= 0) return null
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val old = glyph.copyBounds()
+        glyph.setBounds(0, 0, w, h)
+        glyph.draw(Canvas(bmp))
+        glyph.bounds = old
+        return bmp.also { glyphMask = it }
+    }
+
+    override fun draw(canvas: Canvas) {
+        if (tile.isEmpty) return
+        val radius = tile.width() * CORNER
+        canvas.drawRoundRect(tile, radius, radius, tilePaint)
+
+        val mask = mask() ?: return
+        val layer = canvas.saveLayer(glyphBox, null)
+        canvas.drawRect(glyphBox, fadePaint)
+        canvas.drawBitmap(mask, glyphBox.left, glyphBox.top, maskPaint)
+        canvas.restoreToCount(layer)
+    }
+
+    override fun setAlpha(alpha: Int) { tilePaint.alpha = alpha }
+    override fun setColorFilter(colorFilter: ColorFilter?) { tilePaint.colorFilter = colorFilter }
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+
+    private companion object {
+        const val SIZE = 40f
+        const val CORNER = 0.3f
+        const val GLYPH_INSET = 0.2f
+    }
+}

@@ -22,6 +22,7 @@ import androidx.preference.PreferenceGroup;
 import androidx.preference.PreferenceScreen;
 import androidx.recyclerview.widget.RecyclerView;
 
+import app.calligolauncher.mist.MistIconTile;
 import com.android.launcher3.BuildConfig;
 import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherFiles;
@@ -278,8 +279,15 @@ public abstract class AbstractSettingsFragment extends SettingsBasePreferenceFra
             }
         }
         String key = preference.getKey();
-        if (key == null) return initAnonymousPreference(preference, info);
-        return initPreference(preference, info);
+        boolean keep = key == null
+                ? initAnonymousPreference(preference, info)
+                : initPreference(preference, info);
+        // Every settings icon becomes a Mist tile: accent gradient with a fading white glyph
+        android.graphics.drawable.Drawable icon = preference.getIcon();
+        if (keep && icon != null && !(icon instanceof MistIconTile)) {
+            preference.setIcon(new MistIconTile(requireContext(), icon));
+        }
+        return keep;
     }
 
     @Override
