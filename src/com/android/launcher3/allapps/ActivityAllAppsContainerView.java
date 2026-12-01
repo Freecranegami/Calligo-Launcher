@@ -1536,6 +1536,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         // Draw full background panel if presenting on a sheet.
         int bottomSheetBackgroundColor = getBottomSheetBackgroundColor();
         float bottomSheetBackgroundAlpha = Color.alpha(bottomSheetBackgroundColor) / 255.0f;
+        // Before the early returns below, so it is drawn for every drawer type and layout
+        drawStatusBarProtection(canvas, hasBottomSheet ? bottomSheetBackgroundColor : mScrimColor,
+                topNoScale);
         if (hasBottomSheet) {
             mHeaderPaint.setColor(bottomSheetBackgroundColor);
             mHeaderPaint.setAlpha((int) (bottomSheetBackgroundAlpha * 255));
@@ -1570,10 +1573,6 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             if (Flags.allAppsBlur()) {
                 return;
             }
-        }
-
-        if (!hasBottomSheet) {
-            drawStatusBarProtection(canvas);
         }
 
         if (DEBUG_HEADER_PROTECTION) {
@@ -1654,21 +1653,24 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     /**
-     * Paints the status bar area with the drawer's own background colour so apps scrolling under
-     * it are hidden, instead of showing through a transparent status bar. It fades in as the
-     * drawer's top edge reaches the status bar, so it never shows before the drawer does.
+     * Paints the status bar area with the drawer's own colour, made opaque, so apps scrolling under
+     * it (or the workspace behind a see-through drawer) do not show through a transparent status
+     * bar. It fades in as the drawer's top edge reaches the status bar, so it never shows before
+     * the drawer does.
+     *
+     * @param drawerTop y of the top edge of the drawer
      */
-    private void drawStatusBarProtection(Canvas canvas) {
+    private void drawStatusBarProtection(Canvas canvas, int color, float drawerTop) {
         final int top = mInsets.top;
         if (top <= 0) {
             return;
         }
-        float reach = Utilities.boundToRange(1f - getTranslationY() / top, 0f, 1f);
+        float reach = Utilities.boundToRange(1f - (drawerTop - top) / top, 0f, 1f);
         int alpha = (int) (reach * getAlpha() * 255);
         if (alpha <= 0) {
             return;
         }
-        mHeaderPaint.setColor(ColorUtils.setAlphaComponent(mScrimColor, 255));
+        mHeaderPaint.setColor(ColorUtils.setAlphaComponent(color, 255));
         mHeaderPaint.setAlpha(alpha);
         canvas.drawRect(0, 0, canvas.getWidth(), top, mHeaderPaint);
     }

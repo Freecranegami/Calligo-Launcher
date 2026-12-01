@@ -34,7 +34,8 @@ class WorkspaceBlurUtils {
         enum class DRAWER_TYPES(val type: DrawerBlurType, val label: Int, val icon: Int) {
             GLASS(DrawerBlurType.GLASS, R.string.drawer_type_frosted, R.drawable.ic_pref_drawer_frosted),
             MICA(DrawerBlurType.MICA, R.string.drawer_type_mica, R.drawable.ic_pref_drawer_mica),
-            NONE(DrawerBlurType.NONE, R.string.drawer_type_translucent, R.drawable.ic_pref_drawer_translucent);
+            NONE(DrawerBlurType.NONE, R.string.drawer_type_translucent, R.drawable.ic_pref_drawer_translucent),
+            SOLID(DrawerBlurType.SOLID, R.string.drawer_type_solid, R.drawable.ic_pref_drawer_solid);
         }
 
         /**
@@ -142,6 +143,10 @@ class WorkspaceBlurUtils {
             R.color.drawer_sheet_color_none, R.color.drawer_scrim_color_none)
         object GLASS : DrawerBlurType(55, true, false,
             R.color.drawer_sheet_color_glass, R.color.drawer_scrim_color_glass)
+
+        /** No blur and no see-through: a plain Material You surface, the workspace fades out behind it. */
+        object SOLID : DrawerBlurType(0, false, false,
+            R.color.drawer_sheet_color_solid, R.color.drawer_scrim_color_solid)
 
         object MICA : DrawerBlurType(88, false, true,
             R.color.drawer_sheet_color_mica, android.R.color.transparent)

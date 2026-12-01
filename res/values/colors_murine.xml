@@ -24,4 +24,7 @@
 
     <color name="drawer_scrim_color_glass">#4B4E4E4E</color>
     <color name="drawer_scrim_color_none">#4B8E8E8E</color>
+
+    <color name="drawer_sheet_color_solid">@color/materialColorSurfaceContainer</color>
+    <color name="drawer_scrim_color_solid">@color/materialColorSurfaceContainer</color>
 </resources>

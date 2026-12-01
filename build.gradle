@@ -73,8 +73,20 @@ android {
             .findAll { it.exists() }
             .toArray()
 
+    // One fixed key for every debug build, so a new build installs over the previous one
+    // instead of failing with "conflicts with an existing package". Debug only: never for release.
+    signingConfigs {
+        calligoDebug {
+            storeFile rootProject.file('calligo-debug.keystore')
+            storePassword 'android'
+            keyAlias 'calligo'
+            keyPassword 'android'
+        }
+    }
+
     buildTypes {
         debug {
+            signingConfig signingConfigs.calligoDebug
             applicationIdSuffix ".debug"
             debuggable true
             minifyEnabled false
