@@ -52,7 +52,6 @@ class MistSlider @JvmOverloads constructor(
         tickInactiveTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(outline, 0x99))
         // The ball sits on the vibrant track, so it carries its own tint of that colour behind the fade
         setCustomThumbDrawable(Ball(colors))
-        thumbTintList = null
     }
 
     /** A ball in the accent gradient, with the fading white glyph laid over its top. */
