@@ -243,6 +243,7 @@
     </style>
 
     <style name="HomeSettings.AlertDialog" parent="@style/Theme.AlertDialog.SettingsLib">
+        <item name="android:windowBackground">@drawable/mist_dialog_background</item>
         <item name="android:clipChildren">true</item>
         <item name="android:clipToPadding">true</item>
         <item name="android:windowSoftInputMode">adjustResize</item>
@@ -251,7 +252,7 @@
     </style>
 
     <style name="HomeSettings.PreferenceTheme" parent="@style/PreferenceThemeOverlay">
-        <item name="alertDialogTheme">@style/Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive</item>
+        <item name="alertDialogTheme">@style/Mist.AlertDialog</item>
         <item name="preferenceCategoryStyle">@style/SettingsLibPreference.Category.Expressive</item>
         <item name="dropdownPreferenceStyle">@style/SettingsLibPreference.DropDown.Expressive</item>
         <item name="preferenceFragmentCompatStyle">@style/HomeSettings.FragmentCompatStyle</item>

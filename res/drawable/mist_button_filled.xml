@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Filled dialog button: a range of the wallpaper's colours, not one flat accent. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="@color/settingslib_materialColorPrimary"
+        android:endColor="@color/settingslib_materialColorTertiary" />
+    <corners android:radius="@dimen/settingslib_expressive_radius_full" />
+</shape>

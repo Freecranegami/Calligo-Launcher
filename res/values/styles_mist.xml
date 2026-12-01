@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Replaces SettingsLib's flat, tinted filled button -->
+    <style name="Widget.SettingsLib.DialogButton.Filled">
+        <item name="android:layout_marginEnd">@dimen/settingslib_expressive_space_extrasmall6</item>
+        <item name="android:background">@drawable/mist_button_filled</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:textColor">@color/settingslib_materialColorOnPrimary</item>
+    </style>
+
+    <style name="Mist.AlertDialog" parent="@style/Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive">
+        <item name="android:windowBackground">@drawable/mist_dialog_background</item>
+    </style>
+</resources>
