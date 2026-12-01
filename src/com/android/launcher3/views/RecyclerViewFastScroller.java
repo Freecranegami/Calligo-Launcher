@@ -121,6 +121,7 @@ public class RecyclerViewFastScroller extends View {
     private ObjectAnimator mWidthAnimator;
 
     private final Paint mThumbPaint;
+    private final android.graphics.Shader mThumbShader;
     protected final int mThumbHeight;
     private final RectF mThumbBounds = new RectF();
     private final Point mThumbDrawOffset = new Point();
@@ -193,6 +194,11 @@ public class RecyclerViewFastScroller extends View {
 
         mThumbPadding = res.getDimensionPixelSize(R.dimen.fastscroll_thumb_padding);
         mThumbHeight = res.getDimensionPixelSize(R.dimen.fastscroll_thumb_height);
+        // Mist: the thumb is a vibrant gradient of the Material You accent, not a flat colour
+        int[] mist = app.calligolauncher.mist.MistPalette.gradient(
+                app.calligolauncher.mist.MistPalette.accent(context));
+        mThumbShader = new android.graphics.LinearGradient(0, 0, 0, mThumbHeight,
+                mist[0], mist[1], android.graphics.Shader.TileMode.CLAMP);
 
         mConfig = ViewConfiguration.get(context);
         mDeltaThreshold = res.getDisplayMetrics().density * SCROLL_DELTA_THRESHOLD_DP;
@@ -208,8 +214,11 @@ public class RecyclerViewFastScroller extends View {
     /** Sets the popup view to show while the scroller is being dragged */
     public void setPopupView(TextView popupView) {
         mPopupView = popupView;
+        // Its own paint: the thumb paint's shader changes between the two scroller styles
+        Paint popupPaint = new Paint(mThumbPaint);
+        popupPaint.setShader(mThumbShader);
         mPopupView.setBackground(
-                new FastScrollThumbDrawable(mThumbPaint, Utilities.isRtl(getResources())));
+                new FastScrollThumbDrawable(popupPaint, Utilities.isRtl(getResources())));
     }
 
     public void setRecyclerView(FastScrollRecyclerView rv) {
@@ -426,11 +435,13 @@ public class RecyclerViewFastScroller extends View {
         halfW += mThumbPadding;
         float r = getScrollThumbRadius();
         if (useLetterFastScroller) {
+            mThumbPaint.setShader(null);
             mThumbPaint.setColor(mThumbLetterScrollerColor);
             mThumbBounds.set(0, 0, 0, mThumbHeight);
             canvas.drawCircle(-halfW, halfW, r * 2, mThumbPaint);
         } else {
             mThumbPaint.setColor(mThumbColor);
+            mThumbPaint.setShader(mThumbShader);
             mThumbBounds.set(-halfW, 0, halfW, mThumbHeight);
             canvas.drawRoundRect(mThumbBounds, r, r, mThumbPaint);
         }
