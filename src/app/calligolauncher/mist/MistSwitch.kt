@@ -18,12 +18,13 @@ package app.calligolauncher.mist
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.ColorFilter
+import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.util.AttributeSet
-import androidx.appcompat.widget.SwitchCompat
+import android.widget.Switch
 import androidx.core.graphics.ColorUtils
 import com.android.launcher3.R
 
@@ -37,8 +38,8 @@ import com.android.launcher3.R
 class MistSwitch @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-    defStyleAttr: Int = androidx.appcompat.R.attr.switchStyle,
-) : SwitchCompat(context, attrs, defStyleAttr) {
+    defStyleAttr: Int = android.R.attr.switchStyle,
+) : Switch(context, attrs, defStyleAttr) {
 
     init {
         showText = false
@@ -81,7 +82,8 @@ class MistSwitch @JvmOverloads constructor(
 
     /** The ball: fading white, small when off, larger when on, larger still while pressed. */
     private class BallDrawable(private val density: Float) : Drawable() {
-        private val paint = MistPalette.fadePaint(0f, 1f)
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private var shaderTop = Float.NaN
         private var diameter = OFF_BALL
 
         override fun isStateful() = true
@@ -109,7 +111,11 @@ class MistSwitch @JvmOverloads constructor(
             val cx = b.exactCenterX()
             val cy = b.exactCenterY()
             // Fade across the ball's own height
-            paint.shader = MistPalette.fadeShader(cy - r, cy + r)
+            // One shader, rebuilt only when the ball moves or changes size
+            if (shaderTop != cy - r || paint.shader == null) {
+                shaderTop = cy - r
+                paint.shader = MistPalette.fadeShader(cy - r, cy + r)
+            }
             canvas.drawCircle(cx, cy, r, paint)
         }
 

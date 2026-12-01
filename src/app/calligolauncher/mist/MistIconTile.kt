@@ -39,54 +39,57 @@ class MistIconTile(context: Context, private val glyph: Drawable) : Drawable() {
     private val colors = MistPalette.gradient(MistPalette.accent(context))
 
     private val tilePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        .apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
-    private val fadePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val tile = RectF()
-    private val glyphBox = RectF()
+    private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 
-    private var glyphMask: Bitmap? = null
+    /** The finished tile, rendered once per size: drawing it per frame is one cheap bitmap blit. */
+    private var rendered: Bitmap? = null
 
     override fun getIntrinsicWidth() = (SIZE * density).toInt()
     override fun getIntrinsicHeight() = (SIZE * density).toInt()
 
     override fun onBoundsChange(bounds: android.graphics.Rect) {
-        tile.set(bounds)
-        tilePaint.shader = LinearGradient(0f, tile.top, 0f, tile.bottom,
-            colors[0], colors[1], Shader.TileMode.CLAMP)
-        val inset = tile.width() * GLYPH_INSET
-        glyphBox.set(tile.left + inset, tile.top + inset, tile.right - inset, tile.bottom - inset)
-        fadePaint.shader = MistPalette.fadeShader(glyphBox.top, glyphBox.bottom)
-        glyphMask = null
+        rendered = null
     }
 
-    private fun mask(): Bitmap? {
-        glyphMask?.let { return it }
-        val w = glyphBox.width().toInt()
-        val h = glyphBox.height().toInt()
+    private fun render(): Bitmap? {
+        val w = bounds.width()
+        val h = bounds.height()
         if (w <= 0 || h <= 0) return null
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val tile = RectF(0f, 0f, w.toFloat(), h.toFloat())
+        val radius = w * CORNER
+        tilePaint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), colors[0], colors[1], Shader.TileMode.CLAMP)
+        c.drawRoundRect(tile, radius, radius, tilePaint)
+
+        // The glyph: the original icon's shape in a white that fades out towards the bottom
+        val inset = (w * GLYPH_INSET).toInt()
+        val gw = w - 2 * inset
+        val gh = h - 2 * inset
+        val mask = Bitmap.createBitmap(gw, gh, Bitmap.Config.ARGB_8888)
         val old = glyph.copyBounds()
-        glyph.setBounds(0, 0, w, h)
-        glyph.draw(Canvas(bmp))
+        glyph.setBounds(0, 0, gw, gh)
+        glyph.draw(Canvas(mask))
         glyph.bounds = old
-        return bmp.also { glyphMask = it }
+
+        val fade = Bitmap.createBitmap(gw, gh, Bitmap.Config.ARGB_8888)
+        val fc = Canvas(fade)
+        fc.drawRect(0f, 0f, gw.toFloat(), gh.toFloat(),
+            Paint().apply { shader = MistPalette.fadeShader(0f, gh.toFloat()) })
+        fc.drawBitmap(mask, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
+        c.drawBitmap(fade, inset.toFloat(), inset.toFloat(), null)
+        mask.recycle()
+        fade.recycle()
+        return bmp
     }
 
     override fun draw(canvas: Canvas) {
-        if (tile.isEmpty) return
-        val radius = tile.width() * CORNER
-        canvas.drawRoundRect(tile, radius, radius, tilePaint)
-
-        val mask = mask() ?: return
-        val layer = canvas.saveLayer(glyphBox, null)
-        canvas.drawRect(glyphBox, fadePaint)
-        canvas.drawBitmap(mask, glyphBox.left, glyphBox.top, maskPaint)
-        canvas.restoreToCount(layer)
+        val bmp = rendered ?: render()?.also { rendered = it } ?: return
+        canvas.drawBitmap(bmp, bounds.left.toFloat(), bounds.top.toFloat(), bitmapPaint)
     }
 
-    override fun setAlpha(alpha: Int) { tilePaint.alpha = alpha }
-    override fun setColorFilter(colorFilter: ColorFilter?) { tilePaint.colorFilter = colorFilter }
+    override fun setAlpha(alpha: Int) { bitmapPaint.alpha = alpha }
+    override fun setColorFilter(colorFilter: ColorFilter?) { bitmapPaint.colorFilter = colorFilter }
     @Deprecated("Deprecated in Java")
     override fun getOpacity() = PixelFormat.TRANSLUCENT
 
