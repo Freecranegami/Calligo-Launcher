@@ -89,10 +89,13 @@ public final class MistTileIcon {
     private static final float MIN_COMPLEX_COVERAGE = 0.25f;
 
     /** How solid the rim of a removed background plate stays (the rest of the plate is cleared). */
-    private static final float PLATE_RIM_ALPHA = 0.55f;
+    private static final float PLATE_RIM_ALPHA = 0.9f;
+
+    /** How solid the body of a removed plate stays: a faint tone, so the shape is still there. */
+    private static final float PLATE_BODY_ALPHA = 0.16f;
 
     /** The weakest the drawing on a removed plate gets, relative to its strongest part. */
-    private static final float GLYPH_MIN_ALPHA = 0.5f;
+    private static final float GLYPH_MIN_ALPHA = 0.8f;
 
     // Glyph: white, semi-transparent at the top, fading as it goes down
     private static final int GLYPH_TOP = 0xF2FFFFFF;
@@ -500,7 +503,7 @@ public final class MistTileIcon {
                 int gy = Math.min(GRID - 1, (y - visible.top) * GRID / visible.height());
                 float k;
                 if (nearest(centres, px[i]) == plate) {
-                    k = rim[gy * GRID + gx] ? PLATE_RIM_ALPHA : 0f;
+                    k = rim[gy * GRID + gx] ? PLATE_RIM_ALPHA : PLATE_BODY_ALPHA;
                 } else {
                     float diff = Math.abs(luma(px[i]) - plateLuma) / maxDiff;
                     k = GLYPH_MIN_ALPHA + (1f - GLYPH_MIN_ALPHA) * Math.min(1f, diff);
