@@ -92,7 +92,7 @@ public final class MistTileIcon {
     private static final float PLATE_RIM_ALPHA = 0.9f;
 
     /** How solid the body of a removed plate stays: a faint tone, so the shape is still there. */
-    private static final float PLATE_BODY_ALPHA = 0.16f;
+    private static final float PLATE_BODY_ALPHA = 0f;
 
     /** The weakest the drawing on a removed plate gets, relative to its strongest part. */
     private static final float GLYPH_MIN_ALPHA = 0.8f;
@@ -296,7 +296,7 @@ public final class MistTileIcon {
             // Opaque foreground: it carries its own background plate. Take the plate out and keep
             // what was drawn on it; only if there is nothing on it fall back to luminance
             Bitmap noPlate = redrawComplex(bitmap, new Rect(visInset(), visInset(),
-                    MASK_SIZE - visInset(), MASK_SIZE - visInset()));
+                    MASK_SIZE - visInset(), MASK_SIZE - visInset()), false);
             return noPlate != null ? noPlate : luminanceMask(aid);
         }
 
@@ -308,7 +308,7 @@ public final class MistTileIcon {
             return redrawIfComplex(bitmap, inner);
         }
         // Opaque square: its background is part of the picture. Remove it, keep what is on it
-        Bitmap noPlate = redrawComplex(bitmap, inner);
+        Bitmap noPlate = redrawComplex(bitmap, inner, false);
         if (noPlate != null) {
             return noPlate;
         }
@@ -340,13 +340,14 @@ public final class MistTileIcon {
      */
     @NonNull
     private static Bitmap redrawIfComplex(@NonNull Bitmap mask, @NonNull Rect visible) {
-        Bitmap redrawn = redrawComplex(mask, visible);
+        Bitmap redrawn = redrawComplex(mask, visible, true);
         return redrawn != null ? redrawn : mask;
     }
 
     /** The redrawn mask, or null if the icon is not complex. Only the {@code visible} area counts. */
     @Nullable
-    private static Bitmap redrawComplex(@NonNull Bitmap mask, @NonNull Rect visible) {
+    private static Bitmap redrawComplex(@NonNull Bitmap mask, @NonNull Rect visible,
+            boolean keepRim) {
         // Analyse the visible area only, so a shape running off its edge counts as touching it
         Bitmap crop = Bitmap.createBitmap(mask, visible.left, visible.top,
                 visible.width(), visible.height());
@@ -380,7 +381,7 @@ public final class MistTileIcon {
         // The plate's rim, so the shape of the background is still there as a thin ring
         boolean[] rim = new boolean[px.length];
         for (int i = 0; i < px.length; i++) {
-            rim[i] = labels[i] == plate && nearTransparent(labels, i % GRID, i / GRID);
+            rim[i] = keepRim && labels[i] == plate && nearTransparent(labels, i % GRID, i / GRID);
         }
         return redrawWithoutPlate(mask, visible, centres, plate, rim);
     }
