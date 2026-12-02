@@ -263,13 +263,13 @@ public final class MistTileIcon {
     // Glyph mask
     // ---------------------------------------------------------------------------------------
 
-    @Nullable
-    @WorkerThread
+    /** Adaptive layers show their centre 72 of 108 units: the margin of the rest, in mask pixels. */
     private static int visInset() {
         return Math.round(MASK_SIZE * 18f / VIEWPORT);
     }
 
-    @NonNull
+    @Nullable
+    @WorkerThread
     private static Bitmap createGlyphMask(@NonNull Drawable icon) {
         Bitmap bitmap = Bitmap.createBitmap(MASK_SIZE, MASK_SIZE, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
