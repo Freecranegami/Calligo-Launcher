@@ -137,10 +137,10 @@ class MistSwitch @JvmOverloads constructor(
     private companion object {
         const val TRACK_W = 52f
         const val TRACK_H = 32f
-        const val THUMB = 26f
-        const val TRACK_INSET = 5f
-        const val OFF_BALL = 14f
-        const val ON_BALL = 20f
-        const val PRESSED_BALL = 22f
+        const val THUMB = 20f
+        const val TRACK_INSET = 6f
+        const val OFF_BALL = 16f
+        const val ON_BALL = 24f
+        const val PRESSED_BALL = 28f
     }
 }

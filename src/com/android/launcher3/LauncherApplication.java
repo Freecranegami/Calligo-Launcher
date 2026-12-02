@@ -47,6 +47,8 @@ public class LauncherApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        // Before anything reads a colour: the accent override replaces the wallpaper's palette
+        app.calligolauncher.mist.MistTheme.install(this);
         // Only checks if a backup is staged, does nothing otherwise
         app.murinelauncher.backup.BackupHelper.INSTANCE.applyStagedRestoreIfNeeded(this);
         app.murinelauncher.icons.IconPackProgress.install(this);

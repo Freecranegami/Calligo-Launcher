@@ -91,6 +91,9 @@ public final class MistTileIcon {
     /** How solid the rim of a removed background plate stays (the rest of the plate is cleared). */
     private static final float PLATE_RIM_ALPHA = 0.55f;
 
+    /** The weakest the drawing on a removed plate gets, relative to its strongest part. */
+    private static final float GLYPH_MIN_ALPHA = 0.5f;
+
     // Glyph: white, semi-transparent at the top, fading as it goes down
     private static final int GLYPH_TOP = 0xF2FFFFFF;
     private static final int GLYPH_BOTTOM = 0x4DFFFFFF;
@@ -262,6 +265,11 @@ public final class MistTileIcon {
 
     @Nullable
     @WorkerThread
+    private static int visInset() {
+        return Math.round(MASK_SIZE * 18f / VIEWPORT);
+    }
+
+    @NonNull
     private static Bitmap createGlyphMask(@NonNull Drawable icon) {
         Bitmap bitmap = Bitmap.createBitmap(MASK_SIZE, MASK_SIZE, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
@@ -278,12 +286,15 @@ public final class MistTileIcon {
                 drawInto(foreground, canvas, full);
                 if (coverage(bitmap, full) <= MAX_SILHOUETTE_COVERAGE) {
                     // Adaptive layers show their centre 72 of 108 units
-                    int vis = Math.round(MASK_SIZE * 18f / VIEWPORT);
-                    return redrawIfComplex(bitmap,
-                            new Rect(vis, vis, MASK_SIZE - vis, MASK_SIZE - vis));
+                    return redrawIfComplex(bitmap, new Rect(visInset(), visInset(),
+                            MASK_SIZE - visInset(), MASK_SIZE - visInset()));
                 }
             }
-            return luminanceMask(aid);
+            // Opaque foreground: it carries its own background plate. Take the plate out and keep
+            // what was drawn on it; only if there is nothing on it fall back to luminance
+            Bitmap noPlate = redrawComplex(bitmap, new Rect(visInset(), visInset(),
+                    MASK_SIZE - visInset(), MASK_SIZE - visInset()));
+            return noPlate != null ? noPlate : luminanceMask(aid);
         }
 
         // Legacy icon: shrink it into the safe zone and use its alpha as the silhouette
@@ -293,7 +304,12 @@ public final class MistTileIcon {
         if (coverage(bitmap, inner) <= MAX_SILHOUETTE_COVERAGE) {
             return redrawIfComplex(bitmap, inner);
         }
-        // Opaque square: derive the glyph from luminance instead
+        // Opaque square: its background is part of the picture. Remove it, keep what is on it
+        Bitmap noPlate = redrawComplex(bitmap, inner);
+        if (noPlate != null) {
+            return noPlate;
+        }
+        // Nothing stands out from the background: derive the glyph from luminance instead
         float insetFraction = (1 - LEGACY_GLYPH_FRACTION) / 2;
         AdaptiveIconDrawable wrapped = new AdaptiveIconDrawable(
                 new ColorDrawable(Color.BLACK), new InsetDrawable(icon, insetFraction));
@@ -321,7 +337,17 @@ public final class MistTileIcon {
      */
     @NonNull
     private static Bitmap redrawIfComplex(@NonNull Bitmap mask, @NonNull Rect visible) {
-        Bitmap grid = Bitmap.createScaledBitmap(mask, GRID, GRID, true);
+        Bitmap redrawn = redrawComplex(mask, visible);
+        return redrawn != null ? redrawn : mask;
+    }
+
+    /** The redrawn mask, or null if the icon is not complex. Only the {@code visible} area counts. */
+    @Nullable
+    private static Bitmap redrawComplex(@NonNull Bitmap mask, @NonNull Rect visible) {
+        // Analyse the visible area only, so a shape running off its edge counts as touching it
+        Bitmap crop = Bitmap.createBitmap(mask, visible.left, visible.top,
+                visible.width(), visible.height());
+        Bitmap grid = Bitmap.createScaledBitmap(crop, GRID, GRID, true);
         int[] px = new int[GRID * GRID];
         grid.getPixels(px, 0, GRID, 0, 0, GRID, GRID);
         boolean[] opaque = new boolean[px.length];
@@ -332,10 +358,8 @@ public final class MistTileIcon {
                 opaqueCount++;
             }
         }
-        float visibleArea = visible.width() * visible.height() * (GRID * GRID)
-                / (float) (MASK_SIZE * MASK_SIZE);
-        if (opaqueCount < 30 || opaqueCount / visibleArea < MIN_COMPLEX_COVERAGE) {
-            return mask;
+        if (opaqueCount < 30 || opaqueCount / (float) (GRID * GRID) < MIN_COMPLEX_COVERAGE) {
+            return null;
         }
 
         int[] centres = clusterColours(px, opaque);
@@ -348,14 +372,14 @@ public final class MistTileIcon {
         }
         int plate = findPlate(labels, centres, opaqueCount);
         if (plate < 0) {
-            return mask;
+            return null;
         }
         // The plate's rim, so the shape of the background is still there as a thin ring
         boolean[] rim = new boolean[px.length];
         for (int i = 0; i < px.length; i++) {
             rim[i] = labels[i] == plate && nearTransparent(labels, i % GRID, i / GRID);
         }
-        return redrawWithoutPlate(mask, centres, plate, rim);
+        return redrawWithoutPlate(mask, visible, centres, plate, rim);
     }
 
     /**
@@ -445,22 +469,41 @@ public final class MistTileIcon {
      * everything that sat on it, the actual drawing, becomes the white glyph.
      */
     @NonNull
-    private static Bitmap redrawWithoutPlate(@NonNull Bitmap mask, @NonNull int[] centres,
-            int plate, @NonNull boolean[] rim) {
+    private static Bitmap redrawWithoutPlate(@NonNull Bitmap mask, @NonNull Rect visible,
+            @NonNull int[] centres, int plate, @NonNull boolean[] rim) {
         int w = mask.getWidth(), h = mask.getHeight();
         int[] px = new int[w * h];
         mask.getPixels(px, 0, w, 0, 0, w, h);
+
+        // How far each layer is from the plate: the further, the more solid it is drawn, so the
+        // rings of a lens or the details of a symbol keep their relative strength
+        float plateLuma = luma(centres[plate]);
+        float maxDiff = 0.001f;
+        for (int c = 0; c < centres.length; c++) {
+            if (c != plate) {
+                maxDiff = Math.max(maxDiff, Math.abs(luma(centres[c]) - plateLuma));
+            }
+        }
+
         for (int y = 0; y < h; y++) {
-            int gy = Math.min(GRID - 1, y * GRID / h);
             for (int x = 0; x < w; x++) {
                 int i = y * w + x;
                 int a = Color.alpha(px[i]);
                 if (a == 0) {
                     continue;
                 }
-                float k = 1f;
+                if (!visible.contains(x, y)) {
+                    px[i] = 0;
+                    continue;
+                }
+                int gx = Math.min(GRID - 1, (x - visible.left) * GRID / visible.width());
+                int gy = Math.min(GRID - 1, (y - visible.top) * GRID / visible.height());
+                float k;
                 if (nearest(centres, px[i]) == plate) {
-                    k = rim[gy * GRID + Math.min(GRID - 1, x * GRID / w)] ? PLATE_RIM_ALPHA : 0f;
+                    k = rim[gy * GRID + gx] ? PLATE_RIM_ALPHA : 0f;
+                } else {
+                    float diff = Math.abs(luma(px[i]) - plateLuma) / maxDiff;
+                    k = GLYPH_MIN_ALPHA + (1f - GLYPH_MIN_ALPHA) * Math.min(1f, diff);
                 }
                 px[i] = Color.argb(Math.round(a * k), 255, 255, 255);
             }

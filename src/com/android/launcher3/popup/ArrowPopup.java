@@ -304,8 +304,11 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
         Drawable bg = view.getBackground();
         if (bg instanceof GradientDrawable) {
             GradientDrawable gd = (GradientDrawable) bg.mutate();
-            int oldColor = ((GradientDrawable) bg).getColor().getDefaultColor();
-            animatorSetOut.play(ObjectAnimator.ofArgb(gd, "color", oldColor, color));
+            // A gradient background (the Mist look) has no single colour to animate: keep it
+            if (gd.getColor() != null) {
+                int oldColor = gd.getColor().getDefaultColor();
+                animatorSetOut.play(ObjectAnimator.ofArgb(gd, "color", oldColor, color));
+            }
         } else if (bg instanceof ColorDrawable) {
             ColorDrawable cd = (ColorDrawable) bg.mutate();
             int oldColor = ((ColorDrawable) bg).getColor();

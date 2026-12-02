@@ -15,9 +15,7 @@
  */
 package app.murinelauncher.widget
 
-import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.util.AttributeSet
@@ -28,6 +26,7 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import app.calligolauncher.mist.MistAccent
 import app.calligolauncher.mist.MistPalette
+import app.calligolauncher.mist.MistTheme
 import com.android.launcher3.R
 
 /**
@@ -100,12 +99,8 @@ class AccentOverridePreference @JvmOverloads constructor(
             }
             setOnClickListener {
                 MistAccent.set(context, color)
-                // Everything drawn in the Mist style reads the accent on creation
-                var c = context
-                while (c is ContextWrapper) {
-                    if (c is Activity) { c.recreate(); break }
-                    c = c.baseContext
-                }
+                // The palette is read when the process starts, so restart to apply it everywhere
+                MistTheme.restart(context)
             }
         }
     }
