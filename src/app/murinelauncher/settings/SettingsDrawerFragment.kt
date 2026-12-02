@@ -106,6 +106,18 @@ public final class SettingsDrawerFragment: AbstractSettingsFragment() {
                 // For now only affects murine_drawer_padding_phone, it is displayed differently on tablets and would scale the whole sheet
                 return InvariantDeviceProfile.INSTANCE.get(requireContext()).deviceType != InvariantDeviceProfile.TYPE_TABLET
             }
+            app.calligolauncher.mist.MistDrawer.KEY -> {
+                preference.setOnPreferenceChangeListener { _, _ ->
+                    // The drawer layout is built once, so apply on a fresh process
+                    preference.sharedPreferences?.edit()?.apply()
+                    preference.context.applicationContext.let { ctx ->
+                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                            { app.calligolauncher.mist.MistTheme.restart(ctx) }, 250)
+                    }
+                    true
+                }
+                return true
+            }
             BLUR_WARNING -> return true
             else -> return true
         }

@@ -80,6 +80,10 @@
     <string name="pref_drawer_padding_title">Side padding</string>
     <string name="pref_drawer_search_autofocus_title">Autofocus search</string>
     <string name="pref_drawer_search_autofocus_summary">Open the keyboard when the app drawer opens</string>
+    <string name="pref_drawer_search_position_title">Search bar</string>
+    <string name="drawer_search_top">Above</string>
+    <string name="drawer_search_bottom">Below</string>
+    <string name="drawer_search_off">Disabled</string>
 
     <string name="pref_blur_preview_title">Blur preview mode</string>
     <string name="pref_blur_preview_desc">Blur wallpaper while dragging icons and widgets</string>

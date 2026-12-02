@@ -139,7 +139,9 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         int shift = expectedLeft - left;
         setTranslationX(shift);
 
-        if (!mLauncher.getDeviceProfile().shouldShowAllAppsOnSheet())
+        if (!mLauncher.getDeviceProfile().shouldShowAllAppsOnSheet()
+                && app.calligolauncher.mist.MistDrawer.TOP.equals(
+                        app.calligolauncher.mist.MistDrawer.searchPosition(getContext())))
             offsetTopAndBottom(mContentOverlap);
     }
 
@@ -211,6 +213,14 @@ public class AppsSearchContainerLayout extends ExtendedEditText
     @Override
     public void setInsets(Rect insets) {
         MarginLayoutParams mlp = (MarginLayoutParams) getLayoutParams();
+        if (app.calligolauncher.mist.MistDrawer.BOTTOM.equals(
+                app.calligolauncher.mist.MistDrawer.searchPosition(getContext()))) {
+            mlp.topMargin = 0;
+            mlp.bottomMargin = insets.bottom
+                    + getResources().getDimensionPixelSize(R.dimen.bottom_sheet_handle_margin);
+            requestLayout();
+            return;
+        }
         mlp.topMargin = mLauncher.getDeviceProfile().shouldShowAllAppsOnSheet() ?
                 getResources().getDimensionPixelSize(R.dimen.bottom_sheet_handle_area_height) :
                 insets.top;

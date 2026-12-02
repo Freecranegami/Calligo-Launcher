@@ -74,7 +74,89 @@ object MistTheme {
         put(colors, ACCENT3, core.a3)
         put(colors, NEUTRAL1, core.n1)
         put(colors, NEUTRAL2, core.n2)
+        putRoles(context, colors, core)
         ColorResourcesOverride.getInstance()?.applyIfPossible(context, colors)
+    }
+
+
+    /**
+     * Android 14+ hands out the named roles (`system_primary_light` ...) as their own colours, and
+     * the launcher reads those directly, so they need the same override as the tonal palette.
+     * Looked up by name because they don't exist before Android 14.
+     */
+    private fun putRoles(context: Context, out: MutableMap<Int, Int>, core: CorePalette) {
+        val roles = mapOf(
+        "system_primary_light" to core.a1.tone(40),
+        "system_primary_dark" to core.a1.tone(80),
+        "system_on_primary_light" to core.a1.tone(100),
+        "system_on_primary_dark" to core.a1.tone(20),
+        "system_primary_container_light" to core.a1.tone(90),
+        "system_primary_container_dark" to core.a1.tone(30),
+        "system_on_primary_container_light" to core.a1.tone(10),
+        "system_on_primary_container_dark" to core.a1.tone(90),
+        "system_secondary_light" to core.a2.tone(40),
+        "system_secondary_dark" to core.a2.tone(80),
+        "system_on_secondary_light" to core.a2.tone(100),
+        "system_on_secondary_dark" to core.a2.tone(20),
+        "system_secondary_container_light" to core.a2.tone(90),
+        "system_secondary_container_dark" to core.a2.tone(30),
+        "system_on_secondary_container_light" to core.a2.tone(10),
+        "system_on_secondary_container_dark" to core.a2.tone(90),
+        "system_tertiary_light" to core.a3.tone(40),
+        "system_tertiary_dark" to core.a3.tone(80),
+        "system_on_tertiary_light" to core.a3.tone(100),
+        "system_on_tertiary_dark" to core.a3.tone(20),
+        "system_tertiary_container_light" to core.a3.tone(90),
+        "system_tertiary_container_dark" to core.a3.tone(30),
+        "system_on_tertiary_container_light" to core.a3.tone(10),
+        "system_on_tertiary_container_dark" to core.a3.tone(90),
+        "system_background_light" to core.n1.tone(99),
+        "system_background_dark" to core.n1.tone(10),
+        "system_on_background_light" to core.n1.tone(10),
+        "system_on_background_dark" to core.n1.tone(90),
+        "system_surface_light" to core.n1.tone(99),
+        "system_surface_dark" to core.n1.tone(10),
+        "system_on_surface_light" to core.n1.tone(10),
+        "system_on_surface_dark" to core.n1.tone(90),
+        "system_surface_variant_light" to core.n2.tone(90),
+        "system_surface_variant_dark" to core.n2.tone(30),
+        "system_on_surface_variant_light" to core.n2.tone(30),
+        "system_on_surface_variant_dark" to core.n2.tone(80),
+        "system_outline_light" to core.n2.tone(50),
+        "system_outline_dark" to core.n2.tone(60),
+        "system_outline_variant_light" to core.n2.tone(80),
+        "system_outline_variant_dark" to core.n2.tone(30),
+        "system_surface_container_lowest_light" to core.n1.tone(100),
+        "system_surface_container_lowest_dark" to core.n1.tone(0),
+        "system_surface_container_low_light" to core.n1.tone(99),
+        "system_surface_container_low_dark" to core.n1.tone(10),
+        "system_surface_container_light" to core.n1.tone(95),
+        "system_surface_container_dark" to core.n1.tone(10),
+        "system_surface_container_high_light" to core.n1.tone(95),
+        "system_surface_container_high_dark" to core.n1.tone(20),
+        "system_surface_container_highest_light" to core.n1.tone(90),
+        "system_surface_container_highest_dark" to core.n1.tone(20),
+        "system_surface_bright_light" to core.n1.tone(99),
+        "system_surface_bright_dark" to core.n1.tone(20),
+        "system_surface_dim_light" to core.n1.tone(90),
+        "system_surface_dim_dark" to core.n1.tone(0),
+        "system_primary_fixed" to core.a1.tone(90),
+        "system_primary_fixed_dim" to core.a1.tone(80),
+        "system_on_primary_fixed" to core.a1.tone(10),
+        "system_on_primary_fixed_variant" to core.a1.tone(30),
+        "system_secondary_fixed" to core.a2.tone(90),
+        "system_secondary_fixed_dim" to core.a2.tone(80),
+        "system_on_secondary_fixed" to core.a2.tone(10),
+        "system_on_secondary_fixed_variant" to core.a2.tone(30),
+        "system_tertiary_fixed" to core.a3.tone(90),
+        "system_tertiary_fixed_dim" to core.a3.tone(80),
+        "system_on_tertiary_fixed" to core.a3.tone(10),
+        "system_on_tertiary_fixed_variant" to core.a3.tone(30),
+        )
+        roles.forEach { (name, argb) ->
+            val id = context.resources.getIdentifier(name, "color", "android")
+            if (id != 0) out[id] = argb
+        }
     }
 
     private fun put(out: MutableMap<Int, Int>, ids: IntArray, palette: TonalPalette) {

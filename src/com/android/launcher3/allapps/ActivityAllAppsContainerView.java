@@ -166,6 +166,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
      * View that defines the search box. Result is rendered inside {@link #mSearchRecyclerView}.
      */
     protected View mSearchContainer;
+    private String mSearchPosition = app.calligolauncher.mist.MistDrawer.TOP;
     protected SearchUiManager mSearchUiManager;
     protected boolean mUsingTabs;
     protected RecyclerViewFastScroller mTouchHandler;
@@ -284,6 +285,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mFastScrollLetterLayout = findViewById(R.id.scroll_letter_layout);
         setClipChildren(false);
 
+        mSearchPosition = app.calligolauncher.mist.MistDrawer.searchPosition(getContext());
         mSearchContainer = inflateSearchBar();
         if (!isSearchBarFloating()) {
             // Add the search box above everything else in this container (if the flag is enabled,
@@ -293,6 +295,18 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             // focused by default. It's added to end of the children list, so it needs to be
             // explicitly marked as focused by default.
             mSearchContainer.setFocusedByDefault(true);
+            if (mSearchPosition.equals(app.calligolauncher.mist.MistDrawer.OFF)) {
+                mSearchContainer.setVisibility(View.GONE);
+            } else if (mSearchPosition.equals(app.calligolauncher.mist.MistDrawer.BOTTOM)) {
+                RelativeLayout.LayoutParams slp = new RelativeLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        mSearchContainer.getLayoutParams() != null
+                                ? mSearchContainer.getLayoutParams().height
+                                : ViewGroup.LayoutParams.WRAP_CONTENT);
+                slp.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+                slp.addRule(RelativeLayout.CENTER_HORIZONTAL);
+                mSearchContainer.setLayoutParams(slp);
+            }
         }
         mSearchUiManager = (SearchUiManager) mSearchContainer;
     }
@@ -687,7 +701,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 mAllAppsStore.getRecyclerViewPool());
         setupHeader();
 
-        if (isSearchBarFloating()) {
+        if (isSearchBarFloating() || searchNotOnTop()) {
             // Keep the scroller above the search bar.
             RelativeLayout.LayoutParams scrollerLayoutParams =
                     (LayoutParams) mFastScroller.getLayoutParams();
@@ -764,7 +778,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
         removeCustomRules(rvContainer);
         removeCustomRules(getSearchRecyclerView());
-        if (isSearchBarFloating()) {
+        if (isSearchBarFloating() || searchNotOnTop()) {
             alignParentTop(rvContainer, showTabs);
             alignParentTop(getSearchRecyclerView(), /* tabs= */ false);
         } else {
@@ -798,7 +812,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mAdditionalHeaderRows.forEach(row -> mHeader.onPluginConnected(row, mActivityContext));
 
         removeCustomRules(mHeader);
-        if (isSearchBarFloating()) {
+        if (isSearchBarFloating() || searchNotOnTop()) {
             alignParentTop(mHeader, false /* includeTabsMargin */);
         } else {
             layoutBelowSearchContainer(mHeader, false /* includeTabsMargin */);
@@ -923,6 +937,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     /**
      * @return true if the search bar is floating above this container (at the bottom of the screen)
      */
+    private boolean searchNotOnTop() {
+        return !mSearchPosition.equals(app.calligolauncher.mist.MistDrawer.TOP);
+    }
+
     protected boolean isSearchBarFloating() {
         return mSearchUiDelegate.isSearchBarFloating();
     }
@@ -1285,6 +1303,19 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             }
             setPadding(grid.allAppsLeftRightMargin, topPadding, grid.allAppsLeftRightMargin, 0);
         }
+        // Phones: let the sheet reach the top of the screen (under the status bar), square top.
+        boolean stretch = grid.shouldShowAllAppsOnSheet() && !grid.isTablet;
+        if (mBottomSheetBackground.getLayoutParams() instanceof MarginLayoutParams) {
+            MarginLayoutParams bp = (MarginLayoutParams) mBottomSheetBackground.getLayoutParams();
+            int wanted = stretch ? -getPaddingTop() : 0;
+            if (bp.topMargin != wanted) {
+                bp.topMargin = wanted;
+                mBottomSheetBackground.setLayoutParams(bp);
+            }
+        }
+        float topRadius = stretch ? 0 : Themes.getDialogCornerRadius(getContext());
+        mBottomSheetCornerRadii[0] = mBottomSheetCornerRadii[1] = topRadius;
+        mBottomSheetCornerRadii[2] = mBottomSheetCornerRadii[3] = topRadius;
         InsettableFrameLayout.dispatchInsets(this, insets);
     }
 
@@ -1792,8 +1823,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                         bottomOffset = mPrivateSpaceBottomExtraSpace;
                     }
                 }
-                if (isSearchBarFloating()) {
-                    bottomOffset += mSearchContainer.getHeight();
+                if (isSearchBarFloating() || searchNotOnTop()) {
+                    bottomOffset += mSearchContainer.getVisibility() == View.GONE
+                            ? 0 : mSearchContainer.getHeight()
+                            + ((MarginLayoutParams) mSearchContainer.getLayoutParams())
+                                    .bottomMargin;
                 }
                 mRecyclerView.setPadding(mPadding.left, mPadding.top, mPadding.right,
                         mPadding.bottom + bottomOffset);
