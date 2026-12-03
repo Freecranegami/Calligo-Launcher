@@ -2,7 +2,11 @@ package app.murinelauncher.service
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
+import android.content.res.Configuration
+import app.calligolauncher.mist.GestureNav
 import android.view.accessibility.AccessibilityEvent
 
 class MurineAccessibilityService: AccessibilityService() {
@@ -22,11 +26,30 @@ class MurineAccessibilityService: AccessibilityService() {
             packageNames = emptyArray()
         }
         INSTANCE = this
+        gestureNav = GestureNav(this)
+        gestureNav?.refresh()
+        getSharedPreferences("com.android.launcher3.prefs", Context.MODE_PRIVATE)
+            .registerOnSharedPreferenceChangeListener(prefListener)
         super.onServiceConnected()
+    }
+
+    private var gestureNav: GestureNav? = null
+
+    private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == GestureNav.KEY) gestureNav?.refresh()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        gestureNav?.refresh()
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         INSTANCE = null;
+        gestureNav?.remove()
+        gestureNav = null
+        getSharedPreferences("com.android.launcher3.prefs", Context.MODE_PRIVATE)
+            .unregisterOnSharedPreferenceChangeListener(prefListener)
         return super.onUnbind(intent)
     }
 

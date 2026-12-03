@@ -135,6 +135,13 @@ public final class SettingsHomeFragment: AbstractSettingsFragment() {
                 }
                 return true
             }
+            app.calligolauncher.mist.GestureNav.KEY -> {
+                preference.setOnPreferenceChangeListener { _, newValue ->
+                    // Needs the accessibility service: send the user to switch it on first
+                    !(newValue as Boolean) || requestAccessibilityPermission(requireContext())
+                }
+                return true
+            }
             SWIPE_DOWN_NOTIFICATIONS -> return true
             SMARTSPACE_MODE -> {
                 preference as RadioGroupPreference
