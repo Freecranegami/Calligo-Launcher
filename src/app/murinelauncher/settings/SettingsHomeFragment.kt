@@ -138,7 +138,12 @@ public final class SettingsHomeFragment: AbstractSettingsFragment() {
             app.calligolauncher.mist.GestureNav.KEY -> {
                 preference.setOnPreferenceChangeListener { _, newValue ->
                     // Needs the accessibility service: send the user to switch it on first
-                    !(newValue as Boolean) || requestAccessibilityPermission(requireContext())
+                    val ctx = requireContext()
+                    if (newValue as Boolean && !app.calligolauncher.mist.GestureNav.hasSecurePermission(ctx)) {
+                        Toast.makeText(ctx, ctx.getString(R.string.pref_gesture_nav_adb_toast, ctx.packageName),
+                            Toast.LENGTH_LONG).show()
+                    }
+                    !newValue || requestAccessibilityPermission(ctx)
                 }
                 return true
             }

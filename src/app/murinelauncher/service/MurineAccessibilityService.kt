@@ -47,6 +47,8 @@ class MurineAccessibilityService: AccessibilityService() {
     override fun onUnbind(intent: Intent?): Boolean {
         INSTANCE = null;
         gestureNav?.remove()
+        // Never leave the phone without any navigation
+        GestureNav.setButtonBarHidden(this, false)
         gestureNav = null
         getSharedPreferences("com.android.launcher3.prefs", Context.MODE_PRIVATE)
             .unregisterOnSharedPreferenceChangeListener(prefListener)

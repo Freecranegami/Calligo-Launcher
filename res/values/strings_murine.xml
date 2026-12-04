@@ -97,7 +97,8 @@
     <string name="pref_double_tap_to_sleep_title">Double tap to sleep</string>
     <string name="pref_double_tap_to_sleep_summary">Double tap on empty space to lock the screen</string>
     <string name="pref_gesture_nav_title">Gesture navigation</string>
-    <string name="pref_gesture_nav_summary">Swipe up for home, swipe up and hold for recents, swipe in from an edge to go back. Works with the 3-button bar still shown</string>
+    <string name="pref_gesture_nav_summary">Swipe up for home, swipe up and hold for recents, swipe in from an edge to go back. Hides the 3-button bar on Xiaomi once set up</string>
+    <string name="pref_gesture_nav_adb_toast">To hide the 3-button bar, run once over adb: adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="pref_swipe_down_notifications_title">Swipe down for notifications</string>
     <string name="pref_swipe_down_notifications_summary">Swipe down on home screen to expand the notification shade</string>
 

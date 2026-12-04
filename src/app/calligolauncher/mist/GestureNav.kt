@@ -17,7 +17,9 @@ package app.calligolauncher.mist
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.PixelFormat
+import android.provider.Settings
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -44,6 +46,23 @@ class GestureNav(private val service: AccessibilityService) {
             context.getSharedPreferences("com.android.launcher3.prefs", Context.MODE_PRIVATE)
                 .getBoolean(KEY, false)
 
+        fun hasSecurePermission(context: Context): Boolean =
+            context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) ==
+                PackageManager.PERMISSION_GRANTED
+
+        /**
+         * Hides or restores the system's 3-button bar (Xiaomi's full-screen mode). Needs
+         * WRITE_SECURE_SETTINGS, which can only be granted over adb. Without it nothing changes.
+         */
+        @JvmStatic
+        fun setButtonBarHidden(context: Context, hidden: Boolean) {
+            if (!hasSecurePermission(context)) return
+            runCatching {
+                Settings.Global.putInt(context.contentResolver, "force_fsg_nav_bar",
+                    if (hidden) 1 else 0)
+            }
+        }
+
         // Edge strip sizes and swipe distances, in dp
         private const val BOTTOM_HEIGHT = 14
         private const val EDGE_WIDTH = 14
@@ -60,7 +79,13 @@ class GestureNav(private val service: AccessibilityService) {
     /** Shows or removes the strips to match the setting and the current screen size. */
     fun refresh() {
         remove()
-        if (isEnabled(service)) add()
+        if (isEnabled(service)) {
+            add()
+            // Only hide the buttons once there are gestures to replace them
+            setButtonBarHidden(service, true)
+        } else {
+            setButtonBarHidden(service, false)
+        }
     }
 
     fun remove() {

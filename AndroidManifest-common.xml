@@ -34,6 +34,9 @@
     <!--uses-permission android:name="android.permission.CALL_PHONE" /-->
     <!--uses-permission android:name="android.permission.SET_WALLPAPER" /-->
     <uses-permission android:name="android.permission.SET_WALLPAPER_HINTS" />
+    <!-- Granted once over adb; lets gesture navigation hide the 3-button bar on Xiaomi -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.BIND_APPWIDGET" />
     <!--uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" /-->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
